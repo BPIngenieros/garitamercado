@@ -1,0 +1,38 @@
+@extends('layouts.admin', ['title' => 'Configuración'])
+
+@section('admin')
+@php($ticket = $settings->ticketData())
+@php($custom = $settings->customAmount())
+<h1 class="text-2xl font-bold tracking-tight">Configuración del mercado</h1>
+<p class="mt-1 text-sm text-slate-600">Datos del emisor, series internas y valores por defecto del puesto.</p>
+
+<form method="POST" enctype="multipart/form-data" action="{{ route('admin.settings.save') }}" class="mt-5 grid items-start gap-5 lg:grid-cols-2">
+    @csrf
+    @method('PUT')
+    <fieldset class="grid gap-4 rounded-lg border border-slate-200 bg-white p-5">
+        <legend class="px-2 text-lg font-bold">Datos del ticket</legend>
+        <x-admin.field name="company_name" label="Nombre del mercado" :value="$ticket['company']" maxlength="160" required />
+        <x-admin.field name="ruc" label="RUC" :value="$ticket['ruc']" inputmode="numeric" maxlength="11" />
+        <x-admin.field name="address" label="Dirección" :value="$ticket['address']" maxlength="200" />
+        <x-admin.field name="footer" label="Pie del ticket" :value="$ticket['footer']" maxlength="160" />
+        <x-admin.field name="logo" label="Logotipo opcional" type="file" accept="image/png" help="PNG monocromo, máximo 64 KB, 600 × 300 píxeles." class="py-2" />
+        @if($logo = \App\Models\MarketSettings::logoDataUri($ticket['logo_path']))
+            <img src="{{ $logo }}" alt="Logotipo guardado" class="max-h-16 max-w-40 object-contain grayscale">
+            <x-admin.toggle name="remove_logo" label="Quitar logotipo de los próximos comprobantes" />
+        @else
+            <input type="hidden" name="remove_logo" value="0">
+        @endif
+    </fieldset>
+    <fieldset class="grid gap-4 rounded-lg border border-slate-200 bg-white p-5">
+        <legend class="px-2 text-lg font-bold">Series y operación</legend>
+        <x-admin.field name="ticket_series" label="Serie de ticket" :value="$settings->ticket_series" maxlength="12" required />
+        <x-admin.field name="note_series" label="Serie de nota de venta" :value="$settings->note_series" maxlength="12" required />
+        <p class="text-sm text-slate-600">Cada serie mantiene su correlativo. Volver a una serie anterior continúa desde el último folio emitido.</p>
+        <x-admin.toggle name="confirm_mode" label="Pedir confirmación por defecto" :checked="$settings->confirm_mode" />
+        <x-admin.toggle name="custom_enabled" label="Permitir otro monto" :checked="$custom['enabled']" />
+        <x-admin.field name="custom_max" label="Límite por ingreso para otro monto (S/)" :value="substr(\App\Support\Pen::format($custom['max_cents']), 3)" inputmode="decimal" maxlength="10" required />
+    </fieldset>
+    <div><button type="submit" class="admin-primary">Guardar configuración</button></div>
+</form>
+@include('admin.sunat-settings')
+@endsection

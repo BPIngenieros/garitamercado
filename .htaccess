@@ -1,0 +1,3 @@
+# El DocumentRoot del sitio debe apuntar a public/.
+# Protege esta carpeta si queda bajo el DocumentRoot general de XAMPP.
+Require all denied

@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveMarketSettingsRequest;
+use App\Models\ElectronicBillingSetting;
+use App\Models\ElectronicDocument;
+use App\Models\MarketSettings;
+use App\Support\Pen;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class MarketSettingsController extends Controller
+{
+    public function edit(): View
+    {
+        return view('admin.settings', [
+            'settings' => MarketSettings::current(),
+            'billing' => ElectronicBillingSetting::findOrFail(1),
+            'testDocuments' => ElectronicDocument::listing()->where('test', true)->latest('id')->limit(10)->get(),
+        ]);
+    }
+
+    public function save(SaveMarketSettingsRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data, $request): void {
+            $settings = MarketSettings::lockForUpdate()->findOrFail(MarketSettings::ID);
+            foreach (['ticket_series' => 'ticket', 'note_series' => 'nota_venta'] as $field => $type) {
+                $series = $data[$field];
+                $sequences = DB::table('document_sequences');
+                if ((clone $sequences)->where('series', $series)->where('document_type', '<>', $type)->exists()) {
+                    throw ValidationException::withMessages([$field => 'Esta serie ya pertenece al otro tipo de comprobante.']);
+                }
+                $sequences->insertOrIgnore(['document_type' => $type, 'series' => $series, 'last_number' => 0]);
+            }
+            $logo = $request->file('logo');
+            $logoPath = $data['remove_logo'] ? null : $settings->logo_path;
+            if ($logo) {
+                $contents = $logo->get();
+                $logoPath = 'garita/logos/'.hash('sha256', $contents).'.png';
+                if (! Storage::disk('local')->put($logoPath, $contents)) {
+                    throw ValidationException::withMessages(['logo' => 'No se pudo guardar el logotipo.']);
+                }
+            }
+            $settings->update(Arr::except($data, ['logo', 'remove_logo', 'custom_max']) + [
+                'logo_path' => $logoPath,
+                'custom_max_cents' => Pen::cents($data['custom_max']),
+            ]);
+        }, attempts: 3);
+
+        return to_route('admin.settings')->with('status', 'Configuración guardada.');
+    }
+}
