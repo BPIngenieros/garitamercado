@@ -7,6 +7,7 @@ use App\Http\Requests\SaveMarketSettingsRequest;
 use App\Models\ElectronicBillingSetting;
 use App\Models\ElectronicDocument;
 use App\Models\MarketSettings;
+use App\Services\SystemUpdate;
 use App\Support\Pen;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -17,13 +18,27 @@ use Illuminate\View\View;
 
 class MarketSettingsController extends Controller
 {
-    public function edit(): View
+    public function edit(SystemUpdate $update): View
     {
+        $updateEnabled = $update->enabled();
+
         return view('admin.settings', [
             'settings' => MarketSettings::current(),
             'billing' => ElectronicBillingSetting::findOrFail(1),
             'testDocuments' => ElectronicDocument::listing()->where('test', true)->latest('id')->limit(10)->get(),
+            'updateEnabled' => $updateEnabled,
+            'updateStatus' => $updateEnabled ? $update->status() : [],
         ]);
+    }
+
+    public function updateSystem(SystemUpdate $update): RedirectResponse
+    {
+        abort_unless($update->enabled(), 403);
+
+        return redirect(route('admin.settings').'#actualizar-sistema')->with(
+            'status',
+            $update->request() ? 'Actualización solicitada.' : 'Ya hay una solicitud de actualización registrada.',
+        );
     }
 
     public function save(SaveMarketSettingsRequest $request): RedirectResponse

@@ -52,6 +52,12 @@ Configura los datos del ticket desde **Administración → Configuración**. Par
 - **Ventas** filtra por fecha y hora de emisión en Lima; **Cajas**, por fecha de apertura en Lima. Por defecto se muestra el día actual; deja ambos campos de fecha en blanco para consultar todos los días. El resumen se calcula sobre todo el filtro, sin limitarse a los registros de la página. En cajas, los totales de esperado, contado y diferencia corresponden a cierres definitivos.
 - Los enlaces de exportación usan el filtro aplicado. Excel guarda importes como celdas numéricas en soles, y PDF usa A4 horizontal. Por descarga se admiten hasta 15 000 filas en Excel y 1 500 en PDF; combina filtros para exportar conjuntos mayores en partes.
 
+## Actualizar desde GitHub
+
+En **Administración → Configuración → Actualizaciones del sistema**, un administrador puede solicitar la versión de `main` de `BPIngenieros/garitamercado`. La instalación automática requiere un checkout de Git en `main` y una base SQLite. Habilítala con `SYSTEM_UPDATE_ENABLED=true` y ejecuta `php artisan garita:actualizar` cada minuto desde la raíz del proyecto (Programador de tareas en Windows o cron en Linux). El usuario de esa tarea debe poder escribir en el checkout y en `storage`, y tener Git, Composer y Node/npm disponibles. Las rutas de los ejecutables se pueden configurar en `.env`.
+
+El actualizador conserva los cambios locales: solo incorpora versiones que permiten avanzar sin fusionar historiales ni sobrescribir archivos ignorados. Antes de cambiar de versión, guarda un respaldo de SQLite en `storage/app/private/system-update/backups`. Si la instalación se interrumpe después de entrar en mantenimiento, revisa `storage/logs`, corrige la causa y ejecuta `php artisan garita:actualizar --retry`. Para un hosting con MySQL, usa el procedimiento de actualización y respaldo de la [guía de puesta en marcha](docs/puesta-en-marcha.md).
+
 ## Verificación
 
 ```powershell

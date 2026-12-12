@@ -8,6 +8,7 @@ use App\Models\MarketSettings;
 use App\Models\Sale;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\SystemUpdate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -20,6 +21,24 @@ use Tests\TestCase;
 class AdminOperationsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_only_an_administrator_can_request_an_enabled_system_update(): void
+    {
+        $this->withoutVite();
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $url = route('admin.settings.update-system');
+        $this->actingAs(User::factory()->create())->post($url)->assertForbidden();
+        config(['system-update.enabled' => false]);
+        $this->actingAs($admin)->post($url)->assertForbidden();
+
+        $update = $this->mock(SystemUpdate::class);
+        $update->shouldReceive('enabled')->twice()->andReturn(true);
+        $update->shouldReceive('status')->once()->andReturn([]);
+        $update->shouldReceive('request')->once()->andReturn(true);
+
+        $this->get(route('admin.settings'))->assertOk()->assertSee('Actualizar sistema');
+        $this->post($url)->assertRedirect(route('admin.settings').'#actualizar-sistema');
+    }
 
     public function test_admin_manages_catalogs_and_employee_accounts(): void
     {
