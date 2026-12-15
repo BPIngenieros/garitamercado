@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
 use SQLite3;
@@ -16,7 +17,11 @@ class SystemUpdate
 
     public function enabled(): bool
     {
-        return (bool) config('system-update.enabled') && config('database.default') === 'sqlite';
+        $driver = config('database.default');
+
+        return config('system-update.enabled') && (
+            $driver === 'sqlite' || (config('system-update.cloudpanel') && in_array($driver, ['mysql', 'mariadb'], true))
+        );
     }
 
     public function status(): array
@@ -53,6 +58,7 @@ class SystemUpdate
             }
 
             $maintenance = $resume;
+            $canLeaveMaintenance = false;
             $target = $resume ? ($previous['target'] ?? null) : null;
             $head = null;
             $step = 'verificar la instalación';
@@ -91,21 +97,28 @@ class SystemUpdate
                 $step = 'comprobar Composer y npm';
                 $composer = config('system-update.composer');
                 $npm = config('system-update.npm');
-                $composerCommand = str_ends_with($composer, '.phar') ? [PHP_BINARY, $composer] : [$composer];
+                $composerIsPhpFile = str_ends_with($composer, '.phar') || (basename($composer) === 'composer' && is_file($composer));
+                $composerCommand = $composerIsPhpFile ? [PHP_BINARY, $composer] : [$composer];
                 $npmCommand = str_ends_with($npm, '.js') ? [config('system-update.node'), $npm] : [$npm];
                 $this->process([...$composerCommand, '--version']);
                 $this->process([...$npmCommand, '--version']);
+                if ($head !== $target && config('database.default') !== 'sqlite') {
+                    $step = 'comprobar el exportador de CloudPanel';
+                    $this->process([config('system-update.clpctl'), 'db:export', '--help']);
+                }
 
                 if (! app()->isDownForMaintenance()) {
                     $step = 'activar el mantenimiento';
                     $this->save(['status' => 'updating', 'message' => 'Instalando la versión de GitHub.', 'target' => $target]);
                     $this->process([PHP_BINARY, 'artisan', 'down', '--retry=60']);
                     $maintenance = true;
+                    $canLeaveMaintenance = ! $resume;
                 }
                 if ($head !== $target) {
                     $step = 'respaldar la base de datos';
                     $this->backup();
                     $step = 'incorporar la versión';
+                    $canLeaveMaintenance = false;
                     $this->git('merge', '--ff-only', '--no-overwrite-ignore', $target);
                 }
                 $step = 'instalar dependencias';
@@ -125,6 +138,14 @@ class SystemUpdate
                 return true;
             } catch (Throwable $error) {
                 report($error);
+                if ($canLeaveMaintenance) {
+                    try {
+                        $this->process([PHP_BINARY, 'artisan', 'up']);
+                        $maintenance = false;
+                    } catch (Throwable $recoveryError) {
+                        report($recoveryError);
+                    }
+                }
                 $message = $error instanceof RuntimeException && ! $error instanceof ProcessFailedException && ! $error instanceof ProcessTimedOutException
                     ? $error->getMessage()
                     : 'No se pudo '.$step.'. Consulta el registro del actualizador.';
@@ -139,10 +160,15 @@ class SystemUpdate
     {
         $directory = $this->directory().'/backups';
         File::ensureDirectoryExists($directory, 0700, true);
-        $path = $directory.'/'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4)).'.sqlite';
+        $path = $directory.'/'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4));
+        if (config('database.default') !== 'sqlite') {
+            $this->backupCloudPanel($path.'.sql.gz');
+
+            return;
+        }
         $source = new SQLite3(config('database.connections.sqlite.database'), SQLITE3_OPEN_READONLY);
         $source->busyTimeout(5000);
-        $destination = new SQLite3($path);
+        $destination = new SQLite3($path.'.sqlite');
         try {
             if (! $source->backup($destination)) {
                 throw new RuntimeException('No se pudo respaldar la base de datos.');
@@ -150,6 +176,31 @@ class SystemUpdate
         } finally {
             $destination->close();
             $source->close();
+        }
+    }
+
+    private function backupCloudPanel(string $path): void
+    {
+        $connection = DB::connection();
+        $database = $connection->getDatabaseName();
+        if (! in_array($connection->getConfig('host'), ['127.0.0.1', 'localhost'], true)
+            || (int) $connection->getConfig('port') !== 3306
+            || ! preg_match('/\A[a-zA-Z0-9_-]+\z/', $database)) {
+            throw new RuntimeException('El respaldo de CloudPanel requiere una base local en el puerto 3306.');
+        }
+
+        $temporary = $path.'.part.sql.gz';
+        try {
+            $this->process([config('system-update.clpctl'), 'db:export', '--databaseName='.$database, '--file='.$temporary]);
+            if (! is_file($temporary) || filesize($temporary) <= 20
+                || file_get_contents($temporary, length: 2) !== "\x1f\x8b"
+                || ! chmod($temporary, 0600) || ! rename($temporary, $path)) {
+                throw new RuntimeException('CloudPanel no generó un respaldo válido. No se actualizó el sistema.');
+            }
+        } finally {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
         }
     }
 

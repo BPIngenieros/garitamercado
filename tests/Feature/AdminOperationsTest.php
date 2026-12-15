@@ -40,6 +40,27 @@ class AdminOperationsTest extends TestCase
         $this->post($url)->assertRedirect(route('admin.settings').'#actualizar-sistema');
     }
 
+    public function test_mysql_updater_requires_explicit_cloudpanel_backup_support(): void
+    {
+        $update = app(SystemUpdate::class);
+        $originalDriver = config('database.default');
+        try {
+            config(['database.default' => 'mysql', 'system-update.enabled' => true, 'system-update.cloudpanel' => false]);
+            $this->assertFalse($update->enabled());
+
+            config(['system-update.cloudpanel' => true]);
+            $this->assertTrue($update->enabled());
+
+            config(['database.default' => 'mariadb']);
+            $this->assertTrue($update->enabled());
+
+            config(['database.default' => 'pgsql']);
+            $this->assertFalse($update->enabled());
+        } finally {
+            config(['database.default' => $originalDriver]);
+        }
+    }
+
     public function test_admin_manages_catalogs_and_employee_accounts(): void
     {
         $this->withoutVite();
