@@ -31,6 +31,20 @@ class SystemUpdate
         return is_file($path) ? json_decode(File::get($path), true, flags: JSON_THROW_ON_ERROR) : [];
     }
 
+    public function compareVersions(): array
+    {
+        $git = config('system-update.git');
+        $installed = $this->process([$git, 'rev-parse', '--verify', 'HEAD'], 5);
+        $reference = $this->process([$git, 'ls-remote', '--exit-code', self::REPOSITORY.'.git', 'refs/heads/main'], 10);
+
+        if (! preg_match('/\A[0-9a-f]{40}\z/', $installed)
+            || ! preg_match('/\A([0-9a-f]{40})\trefs\/heads\/main\z/', $reference, $matches)) {
+            throw new RuntimeException('No se pudieron identificar las versiones.');
+        }
+
+        return ['installed' => $installed, 'github' => $matches[1]];
+    }
+
     public function request(): bool
     {
         return $this->locked(function (): bool {
@@ -209,10 +223,10 @@ class SystemUpdate
         return $this->process([config('system-update.git'), '-c', 'core.hooksPath='.($this->directory().'/no-hooks'), ...$arguments]);
     }
 
-    private function process(array $command): string
+    private function process(array $command, int $timeout = 240): string
     {
         $process = new Process($command, base_path(), ['GIT_TERMINAL_PROMPT' => '0', 'GCM_INTERACTIVE' => 'never']);
-        $process->setTimeout(240);
+        $process->setTimeout($timeout);
 
         return trim($process->mustRun()->getOutput());
     }

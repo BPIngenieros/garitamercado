@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 
 class MarketSettingsController extends Controller
 {
@@ -39,6 +41,19 @@ class MarketSettingsController extends Controller
             'status',
             $update->request() ? 'Actualización solicitada.' : 'Ya hay una solicitud de actualización registrada.',
         );
+    }
+
+    public function verifyRepository(SystemUpdate $update): RedirectResponse
+    {
+        $redirect = redirect(route('admin.settings').'#actualizar-sistema');
+
+        try {
+            return $redirect->with('repositoryVersions', $update->compareVersions());
+        } catch (RuntimeException|ProcessException $error) {
+            report($error);
+
+            return $redirect->with('repositoryError', 'No se pudo comparar la instalación con GitHub. Revisa que Git esté disponible y que el servidor pueda conectarse a GitHub.');
+        }
     }
 
     public function save(SaveMarketSettingsRequest $request): RedirectResponse

@@ -61,6 +61,8 @@ Route::middleware('auth')->group(function (): void {
             Route::put('/catalogos/{catalog}/{record}', [CatalogController::class, 'save'])->whereNumber('record')->name('catalog.update');
             Route::get('/configuracion', [MarketSettingsController::class, 'edit'])->name('settings');
             Route::put('/configuracion', [MarketSettingsController::class, 'save'])->name('settings.save');
+            Route::post('/configuracion/verificar-repositorio', [MarketSettingsController::class, 'verifyRepository'])
+                ->middleware('throttle:5,1')->name('settings.verify-repository');
             Route::post('/configuracion/actualizar-sistema', [MarketSettingsController::class, 'updateSystem'])
                 ->middleware('throttle:5,1')->name('settings.update-system');
             Route::put('/configuracion/sunat', [ElectronicBillingController::class, 'save'])->name('sunat.save');

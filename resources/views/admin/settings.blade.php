@@ -11,6 +11,21 @@
     <p class="mt-1 text-sm text-slate-600">
         Origen: <a href="{{ \App\Services\SystemUpdate::REPOSITORY }}/tree/main" class="font-semibold text-operational underline">BPIngenieros/garitamercado · main</a>.
     </p>
+    <form method="POST" action="{{ route('admin.settings.verify-repository') }}" class="mt-3">
+        @csrf
+        <button type="submit" class="admin-secondary">Verificar repositorio</button>
+    </form>
+    @if ($versions = session('repositoryVersions'))
+        <div class="mt-2 text-sm text-slate-600" role="status">
+            <p class="font-semibold">{{ $versions['installed'] === $versions['github'] ? 'La versión instalada coincide con GitHub.' : 'La versión instalada es distinta de la publicada en GitHub.' }}</p>
+            <dl>
+                <div><dt class="inline">Instalada:</dt> <dd class="inline font-mono">{{ substr($versions['installed'], 0, 12) }}</dd></div>
+                <div><dt class="inline">GitHub (main):</dt> <dd class="inline font-mono">{{ substr($versions['github'], 0, 12) }}</dd></div>
+            </dl>
+        </div>
+    @elseif ($error = session('repositoryError'))
+        <p class="mt-2 text-sm font-semibold" role="status">{{ $error }}</p>
+    @endif
     @if ($updateEnabled)
         <p class="mt-2 text-sm text-slate-600">Si hay una nueva versión, el sistema entrará brevemente en mantenimiento. Inicia la actualización cuando no haya cobros en curso.</p>
         @if ($updateStatus)

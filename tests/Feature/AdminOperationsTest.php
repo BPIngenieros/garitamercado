@@ -61,6 +61,29 @@ class AdminOperationsTest extends TestCase
         }
     }
 
+    public function test_admin_can_compare_versions_with_automatic_updates_disabled(): void
+    {
+        $this->withoutVite();
+        $url = route('admin.settings.verify-repository');
+        $this->actingAs(User::factory()->create())->post($url)->assertForbidden();
+
+        $update = $this->mock(SystemUpdate::class);
+        $update->shouldReceive('enabled')->once()->andReturn(false);
+        $update->shouldReceive('compareVersions')->once()->andReturn([
+            'installed' => str_repeat('a', 40),
+            'github' => str_repeat('b', 40),
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+            ->followingRedirects()->post($url)
+            ->assertOk()
+            ->assertSee('Verificar repositorio')
+            ->assertSee('La versión instalada es distinta de la publicada en GitHub.')
+            ->assertSee(str_repeat('a', 12))
+            ->assertSee(str_repeat('b', 12))
+            ->assertSee('La actualización automática no está habilitada');
+    }
+
     public function test_admin_manages_catalogs_and_employee_accounts(): void
     {
         $this->withoutVite();
