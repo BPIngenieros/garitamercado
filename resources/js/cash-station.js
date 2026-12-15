@@ -193,7 +193,7 @@ export default function cashStation(station) {
         },
 
         handleKey(event) {
-            if (event.isComposing || event.target.closest('dialog')) {
+            if (event.isComposing || event.keyCode === 229 || event.target.closest('dialog')) {
                 return;
             }
             if (event.key === 'Escape' && this.review && !this.locked) {
@@ -207,8 +207,16 @@ export default function cashStation(station) {
                 event.preventDefault();
                 return;
             }
-            if (!this.shortcuts || this.locked || event.repeat || event.target.closest('#sale-review')
-                || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^[1-9]$/.test(event.key)) {
+            if (this.locked || event.repeat || !this.$refs.tariffZone.contains(event.target)
+                || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+                return;
+            }
+            if (event.key === 'Enter' && event.target === this.$refs.tariffZone && this.review) {
+                event.preventDefault();
+                this.confirm(event);
+                return;
+            }
+            if (!this.shortcuts || !/^[1-9]$/.test(event.key)) {
                 return;
             }
 
@@ -272,6 +280,9 @@ export default function cashStation(station) {
                 this.draft.items.push({ tariff, quantity: 1 });
             } else {
                 this.notice = 'El cobro admite hasta 25 servicios distintos. Quita uno antes de agregar otro.';
+            }
+            if (!event || event.detail > 0) {
+                this.$refs.tariffZone.focus({ preventScroll: true });
             }
         },
 

@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1@yield('viewport-options')">
     <title>{{ $title }} · {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-    <header class="border-b border-slate-200 bg-white">
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased @yield('body-layout')">
+    <header class="shrink-0 border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="grid size-10 shrink-0 place-items-center rounded-md bg-emerald-50 text-operational">

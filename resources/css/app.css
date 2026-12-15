@@ -5,6 +5,9 @@
 @source '../js';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/tailwind.blade.php';
 
+@custom-variant cash-desk (@media (min-width: 48rem) and (min-height: 36rem));
+@custom-variant cash-compact (@media (width < 48rem) and (height >= 22rem));
+
 @theme {
     --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
     --color-operational: #047857;
