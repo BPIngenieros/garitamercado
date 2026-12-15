@@ -6,6 +6,34 @@
 <h1 class="text-2xl font-bold tracking-tight">Configuración del mercado</h1>
 <p class="mt-1 text-sm text-slate-600">Datos del emisor, series internas y valores por defecto del puesto.</p>
 
+<section id="actualizar-sistema" class="mt-5 rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="system-update-title">
+    <h2 id="system-update-title" class="text-xl font-bold">Actualizaciones del sistema</h2>
+    <p class="mt-1 text-sm text-slate-600">
+        Origen: <a href="{{ \App\Services\SystemUpdate::REPOSITORY }}/tree/main" class="font-semibold text-operational underline">BPIngenieros/garitamercado · main</a>.
+    </p>
+    @if ($updateEnabled)
+        <p class="mt-2 text-sm text-slate-600">Si hay una nueva versión, el sistema entrará brevemente en mantenimiento. Inicia la actualización cuando no haya cobros en curso.</p>
+        @if ($updateStatus)
+            <p class="mt-2 text-sm font-semibold" role="status">
+                {{ $updateStatus['message'] }}
+                @if (isset($updateStatus['version'])) <span class="font-mono">{{ $updateStatus['version'] }}</span> @endif
+            </p>
+        @endif
+        <div class="mt-3 flex flex-wrap gap-2">
+            @if (in_array($updateStatus['status'] ?? null, ['pending', 'checking', 'updating', 'interrupted'], true))
+                <a href="{{ route('admin.settings') }}#actualizar-sistema" class="admin-secondary">Consultar estado</a>
+            @else
+                <form method="POST" action="{{ route('admin.settings.update-system') }}">
+                    @csrf
+                    <button type="submit" class="admin-primary">Actualizar sistema</button>
+                </form>
+            @endif
+        </div>
+    @else
+        <p class="mt-2 text-sm text-slate-600">La actualización automática no está habilitada en esta instalación.</p>
+    @endif
+</section>
+
 <form method="POST" enctype="multipart/form-data" action="{{ route('admin.settings.save') }}" class="mt-5 grid items-start gap-5 lg:grid-cols-2">
     @csrf
     @method('PUT')
@@ -35,32 +63,5 @@
     <div><button type="submit" class="admin-primary">Guardar configuración</button></div>
 </form>
 
-<section id="actualizar-sistema" class="mt-8 rounded-lg border border-slate-200 bg-white p-5" aria-labelledby="system-update-title">
-    <h2 id="system-update-title" class="text-xl font-bold">Actualizaciones del sistema</h2>
-    <p class="mt-1 text-sm text-slate-600">
-        Origen: <a href="{{ \App\Services\SystemUpdate::REPOSITORY }}/tree/main" class="font-semibold text-operational underline">BPIngenieros/garitamercado · main</a>.
-    </p>
-    @if ($updateEnabled)
-        <p class="mt-2 text-sm text-slate-600">Si hay una nueva versión, el sistema entrará brevemente en mantenimiento. Inicia la actualización cuando no haya cobros en curso.</p>
-        @if ($updateStatus)
-            <p class="mt-2 text-sm font-semibold" role="status">
-                {{ $updateStatus['message'] }}
-                @if (isset($updateStatus['version'])) <span class="font-mono">{{ $updateStatus['version'] }}</span> @endif
-            </p>
-        @endif
-        <div class="mt-3 flex flex-wrap gap-2">
-            @if (in_array($updateStatus['status'] ?? null, ['pending', 'checking', 'updating', 'interrupted'], true))
-                <a href="{{ route('admin.settings') }}#actualizar-sistema" class="admin-secondary">Consultar estado</a>
-            @else
-                <form method="POST" action="{{ route('admin.settings.update-system') }}">
-                    @csrf
-                    <button type="submit" class="admin-primary">Actualizar sistema</button>
-                </form>
-            @endif
-        </div>
-    @else
-        <p class="mt-2 text-sm text-slate-600">La actualización automática no está habilitada en esta instalación.</p>
-    @endif
-</section>
 @include('admin.sunat-settings')
 @endsection
