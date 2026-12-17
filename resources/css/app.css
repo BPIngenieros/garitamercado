@@ -7,6 +7,7 @@
 
 @custom-variant cash-desk (@media (min-width: 48rem) and (min-height: 36rem));
 @custom-variant cash-compact (@media (width < 48rem) and (height >= 22rem));
+@custom-variant cash-roomy (@media (min-width: 80rem) and (min-height: 52rem));
 
 @theme {
     --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;

@@ -1,5 +1,5 @@
 @extends('layouts.garita', ['title' => $cash ? 'Puesto de cobro' : 'Caja'])
-@section('main-spacing', $cash ? 'w-full max-w-7xl py-4 cash-desk:min-h-0 cash-desk:flex-1' : 'max-w-7xl py-6 sm:py-8')
+@section('main-spacing', $cash ? 'w-full max-w-7xl py-4 cash-desk:min-h-0 cash-desk:flex-1 cash-desk:py-2' : 'max-w-7xl py-6 sm:py-8')
 @if ($cash)
     @section('body-layout', 'cash-desk:flex cash-desk:h-dvh cash-desk:min-h-0 cash-desk:flex-col')
     @section('viewport-options', ', interactive-widget=resizes-content')
@@ -7,7 +7,7 @@
 
 @section('content')
     <div x-data="cashStation(@js($station))" data-csrf="{{ csrf_token() }}" class="cash-desk:flex cash-desk:h-full cash-desk:flex-col">
-        <div class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 cash-desk:mb-3 cash-desk:pb-2">
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold tracking-tight">{{ $cash ? 'Puesto de cobro' : 'Caja' }}</h1>
                 <p class="mt-1 wrap-anywhere text-sm text-slate-600">{{ auth()->user()->name }}</p>
@@ -64,21 +64,21 @@
                 </form>
             </section>
         @else
-            <div @keydown="handleKey($event)" class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 cash-desk:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] cash-desk:grid-rows-[minmax(0,1fr)]">
+            <div @keydown="handleKey($event)" class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 cash-desk:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] cash-desk:grid-rows-[minmax(0,1fr)] cash-desk:lg:grid-cols-[minmax(0,1fr)_clamp(18rem,32%,26rem)]">
                 <section aria-labelledby="tariff-title" aria-describedby="tariff-help" tabindex="0" x-ref="tariffZone"
-                    class="rounded-lg border border-slate-200 bg-white p-4 cash-desk:min-h-0 cash-desk:overflow-y-auto">
-                    <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3">
-                        <h2 id="tariff-title" class="text-xl font-bold">Tarifas de ingreso</h2>
+                    class="@container/tariffs rounded-lg border border-slate-200 bg-white p-3 cash-desk:max-h-full cash-desk:min-h-0 cash-desk:self-start cash-desk:overflow-y-auto cash-roomy:self-stretch cash-roomy:p-3.5">
+                    <div class="mb-1 flex flex-wrap items-center justify-between gap-x-3">
+                        <h2 id="tariff-title" class="text-balance text-lg font-bold">Tarifas de ingreso</h2>
                         <div class="flex flex-wrap gap-x-4">
-                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold cash-desk:pointer-fine:min-h-9">
                                 <input type="checkbox" x-model="confirmMode" class="size-5 accent-emerald-700"> Confirmar antes de cobrar
                             </label>
-                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+                            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold cash-desk:pointer-fine:min-h-9">
                                 <input type="checkbox" x-model="shortcuts" class="size-5 accent-emerald-700"> Atajos de teclado
                             </label>
                         </div>
                     </div>
-                    <p id="tariff-help" class="mb-3 text-sm text-slate-600">
+                    <p id="tariff-help" class="mb-2 text-sm text-pretty text-slate-600">
                         <strong class="text-slate-800" x-text="review || confirmMode ? 'Modo confirmar:' : 'Cobro directo:'"></strong>
                         <span x-text="review || confirmMode ? 'Agrega las tarifas y revisa el total antes de cobrar.' : 'Recibe el efectivo y elige la tarifa. Cada cobro directo registra un ingreso.'"></span>
                     </p>
@@ -89,39 +89,39 @@
                         class="sticky top-0 z-10 mb-3 flex min-h-11 touch-manipulation flex-wrap items-center justify-between gap-x-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-950 cash-desk:hidden">
                         Ver cobro <span class="tabular-nums" x-show="reviewTotal !== null" x-text="money(reviewTotal)"></span>
                     </a>
-                    <div class="grid grid-cols-2 gap-2 min-[64rem]:grid-cols-3" x-cloak>
+                    <div class="grid grid-cols-2 gap-1.5 cash-roomy:gap-2 @[23rem]/tariffs:grid-cols-3 @[36rem]/tariffs:grid-cols-4 @[47rem]/tariffs:grid-cols-5" x-cloak>
                         <template x-for="tariff in tariffs" :key="tariff.id">
                             <button type="button" @click="choose(tariff, $event)" :disabled="locked"
                                 :class="selected(tariff) ? 'bg-emerald-50 ring-2 ring-operational' : ''"
                                 :style="tariff.color ? { borderTopColor: tariff.color } : null"
                                 :aria-keyshortcuts="shortcuts && tariff.shortcut ? String(tariff.shortcut) : null"
-                                class="flex min-h-20 min-w-0 touch-manipulation flex-col justify-between gap-1 rounded-md border border-slate-400 border-t-operational bg-white px-3 py-2 text-left hover:border-operational hover:bg-emerald-50 active:bg-emerald-100 disabled:opacity-55">
-                                <span class="flex w-full items-start justify-between gap-2">
-                                    <span class="min-w-0 font-semibold break-words" x-text="tariff.name"></span>
+                                class="flex min-h-14 min-w-0 cursor-pointer touch-manipulation flex-col justify-between gap-0.5 rounded-md border border-slate-400 border-t-operational bg-white px-2.5 py-1.5 text-left hover:border-operational hover:bg-emerald-50 active:bg-emerald-100 disabled:cursor-default disabled:opacity-55 cash-roomy:min-h-25 cash-roomy:py-2">
+                                <span class="flex w-full items-start justify-between gap-1">
+                                    <span class="min-w-0 wrap-anywhere text-sm/4 font-semibold cash-roomy:text-base/5" x-text="tariff.name"></span>
                                     <kbd x-show="shortcuts && tariff.shortcut" aria-hidden="true" x-text="tariff.shortcut"
-                                        class="shrink-0 rounded bg-slate-100 px-2 py-1 text-sm text-slate-700"></kbd>
+                                        class="shrink-0 rounded bg-slate-100 px-1 font-sans text-xs/4 tabular-nums text-slate-700"></kbd>
                                 </span>
-                                <span class="max-w-full wrap-anywhere text-lg leading-tight font-bold tabular-nums sm:text-xl" x-text="money(tariff.price)"></span>
+                                <span class="max-w-full wrap-anywhere text-lg/5 font-bold tabular-nums cash-roomy:text-[1.625rem]/[1.12]" x-text="money(tariff.price)"></span>
                             </button>
                         </template>
                     </div>
-                    <div class="mt-3 flex flex-wrap gap-2" x-cloak>
+                    <div class="mt-2 flex flex-wrap gap-2" x-cloak>
                         @if ($station['customAmount']['enabled'])
                             <button type="button" @click="openCustom()" :disabled="locked"
                                 :aria-expanded="review && draft.custom" aria-controls="custom-sale"
-                                class="min-h-11 rounded-md border border-slate-500 px-4 font-semibold disabled:opacity-60">Otro monto</button>
+                                class="min-h-11 rounded-md border border-slate-500 px-3 text-sm font-semibold disabled:opacity-60 cash-desk:pointer-fine:min-h-9">Otro monto</button>
                         @endif
                         <button type="button" @click="toggleDetails()" :disabled="locked"
                             :aria-expanded="review && details" aria-controls="sale-details"
-                            class="min-h-11 rounded-md border border-slate-500 px-4 font-semibold disabled:opacity-60">Más datos</button>
+                            class="min-h-11 rounded-md border border-slate-500 px-3 text-sm font-semibold disabled:opacity-60 cash-desk:pointer-fine:min-h-9">Más datos</button>
                     </div>
-                    <section x-cloak x-show="fruits.length" aria-labelledby="quick-fruit-title" class="mt-4 border-t border-slate-200 pt-3">
-                        <h3 id="quick-fruit-title" class="text-sm font-semibold">Fruta <span class="font-normal text-slate-600">(opcional)</span></h3>
-                        <div class="mt-2 flex flex-wrap gap-2">
+                    <section x-cloak x-show="fruits.length" aria-labelledby="quick-fruit-title" class="mt-3 border-t border-slate-200 pt-2 cash-roomy:pt-2.5">
+                        <h3 id="quick-fruit-title" class="text-sm font-semibold cash-roomy:text-base">Fruta <span class="font-normal text-slate-600">(opcional)</span></h3>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5">
                             <template x-for="fruit in fruits" :key="fruit.id">
                                 <button type="button" @click="selectFruit(fruit.id)" :aria-pressed="draft.fruitIds.includes(Number(fruit.id))"
                                     :disabled="locked"
-                                    class="min-h-11 max-w-full touch-manipulation break-words rounded-md border border-slate-500 px-3 py-1 text-sm font-semibold select-none hover:bg-slate-50 active:bg-emerald-100 aria-pressed:border-operational aria-pressed:bg-emerald-100 aria-pressed:text-emerald-950 disabled:opacity-60"
+                                    class="min-h-11 max-w-full touch-manipulation break-words rounded-md border border-slate-500 px-2.5 py-1 text-sm font-semibold select-none hover:bg-slate-50 active:bg-emerald-100 aria-pressed:border-operational aria-pressed:bg-emerald-100 aria-pressed:text-emerald-950 disabled:opacity-60 cash-desk:pointer-fine:min-h-9 cash-roomy:px-3 cash-roomy:text-base cash-roomy:pointer-fine:min-h-11"
                                     x-text="fruit.name"></button>
                             </template>
                         </div>
