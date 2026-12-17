@@ -73,7 +73,9 @@ class TurnOperationsTest extends TestCase
         $this->assertSame($oldVersion + 1, $cash->fresh()->movement_version);
 
         $settlement = route('cashier.settlement', $cash);
+        $download = route('cashier.settlement-pdf', $cash);
         $this->actingAs($cashier)->get(route('cashier.print', $cash))->assertOk()->assertSee('PRELIMINAR')->assertSee('S/ 26.00');
+        $this->get($download)->assertNotFound();
         $this->from($settlement)->post(route('cashier.close', $cash), ['version' => $oldVersion, 'counted_amount' => '25.00'])
             ->assertRedirect($settlement)->assertSessionHasErrors('version');
         $payload = ['version' => $oldVersion + 1, 'counted_amount' => '25.00'];
@@ -85,6 +87,12 @@ class TurnOperationsTest extends TestCase
             'difference_cents' => -100, 'closed_by' => $cashier->id,
         ]);
         $this->get(route('cashier.print', $cash))->assertOk()->assertSee('−S/ 1.00')->assertDontSee('PRELIMINAR');
+        $this->get($settlement)->assertOk()->assertSee('Descargar PDF')->assertSee($download);
+        $this->get(route('cashier.print', ['cash' => $cash, 'vista' => 1]))
+            ->assertOk()->assertSee('−S/ 1.00')->assertDontSee('Imprimir resumen');
+        $pdf = $this->get($download)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertDownload("cierre-caja-{$cash->id}.pdf");
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         $this->postJson(route('cashier.sale'), $this->intent($cash, 600))->assertConflict();
         $this->actingAs($admin)->post(route('admin.void', $validId), ['reason' => 'Extemporánea', 'refunded' => '1'])
             ->assertSessionHasErrors('reason');
@@ -100,6 +108,7 @@ class TurnOperationsTest extends TestCase
         $other = User::factory()->create();
         $this->actingAs($other)->get(route('cashier.turn', $cash))->assertForbidden();
         $this->get(route('cashier.print', $cash))->assertForbidden();
+        $this->get(route('cashier.settlement-pdf', $cash))->assertForbidden();
         $this->post(route('cashier.close', $cash), ['version' => 0, 'counted_amount' => '20'])->assertForbidden();
 
         $this->actingAs($admin)->get(route('admin.settlement', $cash))->assertOk();

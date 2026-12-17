@@ -10,6 +10,7 @@ use App\Models\ElectronicDocument;
 use App\Models\Sale;
 use App\Services\TurnSettlement;
 use App\Support\Pen;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -61,12 +62,26 @@ class TurnController extends Controller
             ->with('status', 'Caja cerrada. El arqueo quedó registrado.');
     }
 
-    public function print(CashRegister $cash, TurnSettlement $turn): Response
+    public function print(Request $request, CashRegister $cash, TurnSettlement $turn): Response
     {
         Gate::authorize('view', $cash);
 
-        return response()->view('cashier.settlement-ticket', $turn->preview($cash))
+        return response()->view('cashier.settlement-ticket', $turn->preview($cash) + [
+            'embedded' => $request->boolean('vista'),
+        ])
             ->header('Cache-Control', 'no-store');
+    }
+
+    public function downloadSettlement(CashRegister $cash, TurnSettlement $turn): Response
+    {
+        Gate::authorize('view', $cash);
+        $report = $turn->preview($cash);
+        abort_unless($report['summary']['closed'], 404);
+
+        return Pdf::loadView('cashier.settlement-ticket', $report + ['pdf' => true])
+            ->setPaper('a4')
+            ->download("cierre-caja-{$cash->id}.pdf")
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function void(VoidSaleRequest $request, Sale $sale, TurnSettlement $turn): RedirectResponse

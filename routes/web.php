@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/turnos/{cash}/arqueo', [TurnController::class, 'settlement'])->name('settlement');
             Route::post('/turnos/{cash}/cerrar', [TurnController::class, 'close'])->name('close');
             Route::get('/turnos/{cash}/imprimir', [TurnController::class, 'print'])->name('print');
+            Route::get('/turnos/{cash}/cierre.pdf', [TurnController::class, 'downloadSettlement'])->name('settlement-pdf');
         });
 
         Route::prefix('administracion')->name('admin.')->middleware('role:'.UserRole::Admin->value)->group(function (): void {

@@ -2,19 +2,32 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $summary['closed'] ? 'Cierre de caja' : 'Pre-cierre de caja' }} #{{ $cash->id }}</title>
     <style>
-        @page { margin: 0; }
         * { box-sizing: border-box; }
-        body { width: 72mm; max-width: 100%; margin: 0 auto; padding: 3mm 2mm 5mm; font: 10pt/1.35 system-ui, sans-serif; color: #000; background: #fff; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+        body { margin: 0 auto; font: 10pt/1.35 system-ui, sans-serif; color: #000; background: #fff; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
         h1 { font-size: 13pt; }
         h1, p { margin: 1mm 0; }
         .line { border-top: 1px dashed #000; margin: 2mm 0; padding-top: 2mm; }
-        @media print { button { display: none; } }
+        @if ($pdf ?? false)
+            @page { margin: 16mm; }
+            body { font-family: 'DejaVu Sans', sans-serif; word-wrap: break-word; }
+            h1 { font-size: 19pt; }
+        @else
+            @page { margin: 0; }
+            body { width: 72mm; max-width: 100%; padding: 3mm 2mm 5mm; }
+            @if ($embedded ?? false)
+                @media screen { body { width: 100%; padding: 16px 20px; } }
+            @endif
+            @media print { button { display: none; } }
+        @endif
     </style>
 </head>
-<body>
-<button type="button" onclick="window.print()">Imprimir resumen</button>
+<body data-settlement-report>
+@unless (($embedded ?? false) || ($pdf ?? false))
+    <button type="button" onclick="window.print()">Imprimir resumen</button>
+@endunless
 <p>{{ $summary['company'] }}</p>
 <h1>{{ $summary['closed'] ? 'Cierre de caja' : 'Pre-cierre de caja · PRELIMINAR' }} #{{ $cash->id }}</h1>
 <p>Cajero: {{ $summary['cashier'] }}</p>

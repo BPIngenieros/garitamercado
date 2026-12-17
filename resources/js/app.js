@@ -2,10 +2,12 @@ import Alpine from 'alpinejs';
 import adminMonitor from './admin-monitor';
 import cashStation from './cash-station';
 import { formatPen, parseCents } from './money';
+import settlementReport from './settlement-report';
 import systemUpdate from './system-update';
 
 Alpine.data('cashStation', cashStation);
 Alpine.data('adminMonitor', adminMonitor);
+Alpine.data('settlementReport', settlementReport);
 Alpine.data('systemUpdate', systemUpdate);
 Alpine.data('cashCount', (expected, counted) => ({
     counted,

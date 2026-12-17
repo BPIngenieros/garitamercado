@@ -14,10 +14,14 @@
             <a href="{{ route('cashier.home') }}"
                 class="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-semibold hover:bg-slate-100">Caja</a>
         @endunless
-        <a href="{{ route($prefix.'print', $cash) }}" target="_blank" rel="noopener"
-            class="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-semibold">
-            {{ $summary['closed'] ? 'Imprimir cierre 80 mm' : 'Imprimir pre-cierre 80 mm' }} <span class="sr-only">(otra pestaña)</span>
-        </a>
+        @if (! $admin && $summary['closed'])
+            @include('cashier.settlement-report')
+        @else
+            <a href="{{ route($prefix.'print', $cash) }}" target="_blank" rel="noopener"
+                class="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-semibold">
+                {{ $summary['closed'] ? 'Imprimir cierre 80 mm' : 'Imprimir pre-cierre 80 mm' }} <span class="sr-only">(otra pestaña)</span>
+            </a>
+        @endif
     </div>
 </div>
 @if (!$admin && session('status')) <p class="mt-4 rounded-md bg-emerald-50 p-3 text-emerald-900" role="status">{{ session('status') }}</p> @endif
