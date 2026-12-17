@@ -44,10 +44,13 @@
         </div>
 
         @if (! $cash)
-            <section class="max-w-md rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+            <section class="max-w-md rounded-lg border border-slate-200 bg-white p-5 sm:p-6"
+                x-data="{ opening: false }"
+                @pageshow.window="if ($event.persisted) { opening = false; if ($refs.openingDialog.open) $refs.openingDialog.close() }">
                 <h2 class="text-xl font-bold">Abrir caja</h2>
                 <p id="opening-help" class="mt-2 text-slate-600">Ingresa el efectivo con el que empiezas el turno. Puedes abrir con S/ 0.00.</p>
-                <form method="POST" action="{{ route('cashier.open') }}" class="mt-5">
+                <form method="POST" action="{{ route('cashier.open') }}" class="mt-5" :aria-busy="opening"
+                    @submit="if (opening || locked) { $event.preventDefault() } else { opening = true; $refs.openingDialog.showModal?.() }">
                     @csrf
                     <label for="opening-amount" class="mb-2 block font-semibold">Efectivo inicial (S/)</label>
                     <input id="opening-amount" name="opening_amount" value="{{ old('opening_amount', '0.00') }}"
@@ -57,11 +60,19 @@
                     @error('opening_amount')
                         <p id="opening-error" class="mt-2 text-sm text-red-800" role="alert">{{ $message }}</p>
                     @enderror
-                        <button type="submit" disabled :disabled="locked"
+                    <button type="submit" disabled :disabled="locked || opening"
                         class="mt-4 min-h-12 w-full rounded-md bg-operational px-4 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
                         Abrir caja
                     </button>
                 </form>
+                <dialog x-ref="openingDialog" @cancel.prevent aria-labelledby="opening-dialog-title" aria-describedby="opening-dialog-help"
+                    class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-slate-200 bg-white p-6 text-slate-900 backdrop:bg-slate-900/45">
+                    <div class="flex items-center gap-3">
+                        <span aria-hidden="true" class="size-5 shrink-0 rounded-full border-2 border-emerald-200 border-t-operational motion-safe:animate-spin"></span>
+                        <h2 id="opening-dialog-title" tabindex="-1" autofocus class="text-xl font-bold">Abriendo caja…</h2>
+                    </div>
+                    <p id="opening-dialog-help" class="mt-2 text-slate-600">Espera un momento mientras se registra la apertura del turno.</p>
+                </dialog>
             </section>
         @else
             <div @keydown="handleKey($event)" class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 cash-desk:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] cash-desk:grid-rows-[minmax(0,1fr)] cash-desk:lg:grid-cols-[minmax(0,1fr)_clamp(18rem,32%,26rem)]">

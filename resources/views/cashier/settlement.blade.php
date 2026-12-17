@@ -9,10 +9,16 @@
         <h1 class="text-2xl font-bold">{{ $summary['closed'] ? 'Cierre de caja' : 'Arqueo de caja' }} #{{ $cash->id }}</h1>
         <p class="mt-1 text-sm text-slate-600">{{ $summary['cashier'] }} · {{ $summary['closed'] ? 'Cerrada' : 'Abierta' }}</p>
     </div>
-    <a href="{{ route($prefix.'print', $cash) }}" target="_blank" rel="noopener"
-        class="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-semibold">
-        {{ $summary['closed'] ? 'Imprimir cierre 80 mm' : 'Imprimir pre-cierre 80 mm' }} <span class="sr-only">(otra pestaña)</span>
-    </a>
+    <div class="flex flex-wrap gap-2">
+        @unless ($admin)
+            <a href="{{ route('cashier.home') }}"
+                class="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-semibold hover:bg-slate-100">Caja</a>
+        @endunless
+        <a href="{{ route($prefix.'print', $cash) }}" target="_blank" rel="noopener"
+            class="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-semibold">
+            {{ $summary['closed'] ? 'Imprimir cierre 80 mm' : 'Imprimir pre-cierre 80 mm' }} <span class="sr-only">(otra pestaña)</span>
+        </a>
+    </div>
 </div>
 @if (!$admin && session('status')) <p class="mt-4 rounded-md bg-emerald-50 p-3 text-emerald-900" role="status">{{ session('status') }}</p> @endif
 @error('version') <p class="mt-4 rounded-md bg-amber-50 p-3 text-amber-950" role="alert">{{ $message }}</p> @enderror
