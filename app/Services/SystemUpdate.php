@@ -49,7 +49,7 @@ class SystemUpdate
     {
         return $this->locked(function (): bool {
             $current = $this->status();
-            if (in_array($current['status'] ?? null, ['pending', 'updating', 'interrupted'], true)) {
+            if (in_array($current['status'] ?? null, ['pending', 'checking', 'updating', 'interrupted'], true)) {
                 return false;
             }
             $this->save(['status' => 'pending', 'message' => 'Solicitud en cola. El actualizador verificará GitHub.']);
@@ -116,11 +116,6 @@ class SystemUpdate
                 $npmCommand = str_ends_with($npm, '.js') ? [config('system-update.node'), $npm] : [$npm];
                 $this->process([...$composerCommand, '--version']);
                 $this->process([...$npmCommand, '--version']);
-                if ($head !== $target && config('database.default') !== 'sqlite') {
-                    $step = 'comprobar el exportador de CloudPanel';
-                    $this->process([config('system-update.clpctl'), 'db:export', '--help']);
-                }
-
                 if (! app()->isDownForMaintenance()) {
                     $step = 'activar el mantenimiento';
                     $this->save(['status' => 'updating', 'message' => 'Instalando la versión de GitHub.', 'target' => $target]);
@@ -129,6 +124,7 @@ class SystemUpdate
                     $canLeaveMaintenance = ! $resume;
                 }
                 if ($head !== $target) {
+                    // CloudPanel's help command is not an export check. Require an actual backup before merging.
                     $step = 'respaldar la base de datos';
                     $this->backup();
                     $step = 'incorporar la versión';

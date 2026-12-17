@@ -61,6 +61,32 @@ class AdminOperationsTest extends TestCase
         }
     }
 
+    public function test_only_an_administrator_can_follow_update_progress(): void
+    {
+        $requestUrl = route('admin.settings.update-system');
+        $statusUrl = route('admin.settings.update-system-status');
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs(User::factory()->create())->getJson($statusUrl)->assertForbidden();
+        config(['system-update.enabled' => false]);
+        $this->actingAs($admin)->getJson($statusUrl)->assertForbidden();
+
+        $update = $this->mock(SystemUpdate::class);
+        $update->shouldReceive('enabled')->twice()->andReturn(true);
+        $update->shouldReceive('request')->once()->andReturn(true);
+        $update->shouldReceive('status')->twice()->andReturn(
+            ['status' => 'pending', 'message' => 'Solicitud en cola.'],
+            ['status' => 'complete', 'message' => 'Actualización instalada.', 'version' => '2a2aebbc6445', 'target' => 'interno'],
+        );
+
+        $this->postJson($requestUrl)->assertOk()->assertExactJson(['status' => 'pending', 'message' => 'Solicitud en cola.']);
+        $this->getJson($statusUrl)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertExactJson([
+            'status' => 'complete',
+            'message' => 'Actualización instalada.',
+            'version' => '2a2aebbc6445',
+        ]);
+    }
+
     public function test_admin_can_compare_versions_with_automatic_updates_disabled(): void
     {
         $this->withoutVite();

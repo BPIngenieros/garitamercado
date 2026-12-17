@@ -65,6 +65,8 @@ Route::middleware('auth')->group(function (): void {
                 ->middleware('throttle:5,1')->name('settings.verify-repository');
             Route::post('/configuracion/actualizar-sistema', [MarketSettingsController::class, 'updateSystem'])
                 ->middleware('throttle:5,1')->name('settings.update-system');
+            Route::get('/configuracion/actualizar-sistema/estado', [MarketSettingsController::class, 'systemUpdateStatus'])
+                ->name('settings.update-system-status');
             Route::put('/configuracion/sunat', [ElectronicBillingController::class, 'save'])->name('sunat.save');
             Route::post('/configuracion/sunat/activacion', [ElectronicBillingController::class, 'toggle'])->name('sunat.toggle');
             Route::post('/configuracion/sunat/prueba/{type}', [ElectronicBillingController::class, 'test'])

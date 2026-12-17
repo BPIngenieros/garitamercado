@@ -9,7 +9,9 @@ use App\Models\ElectronicDocument;
 use App\Models\MarketSettings;
 use App\Services\SystemUpdate;
 use App\Support\Pen;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -33,13 +35,33 @@ class MarketSettingsController extends Controller
         ]);
     }
 
-    public function updateSystem(SystemUpdate $update): RedirectResponse
+    public function updateSystem(Request $request, SystemUpdate $update): RedirectResponse|JsonResponse
     {
         abort_unless($update->enabled(), 403);
 
+        $queued = $update->request();
+        if ($request->expectsJson()) {
+            return $this->updateStatus($update);
+        }
+
         return redirect(route('admin.settings').'#actualizar-sistema')->with(
             'status',
-            $update->request() ? 'Actualización solicitada.' : 'Ya hay una solicitud de actualización registrada.',
+            $queued ? 'Actualización solicitada.' : 'Ya hay una solicitud de actualización registrada.',
+        );
+    }
+
+    public function systemUpdateStatus(SystemUpdate $update): JsonResponse
+    {
+        abort_unless($update->enabled(), 403);
+
+        return $this->updateStatus($update);
+    }
+
+    private function updateStatus(SystemUpdate $update): JsonResponse
+    {
+        return response()->json(
+            Arr::only($update->status(), ['status', 'message', 'version']),
+            headers: ['Cache-Control' => 'no-store, private'],
         );
     }
 
